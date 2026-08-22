@@ -1,0 +1,75 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+local rEvents = ReplicatedStorage:WaitForChild("rEvents")
+local muscleEvent = player:WaitForChild("muscleEvent")
+local machineRemote = rEvents:WaitForChild("machineInteractRemote")
+local equipPetEvent = rEvents:WaitForChild("equipPetEvent")
+
+local targetPosition = Vector3.new(-5217.31104, 58.40066, 5426.38086)
+
+local machine = workspace:WaitForChild("machinesFolder")
+    :WaitForChild("Industrial Squat")
+    :WaitForChild("interactSeat")
+
+local function unequipAllPets()
+    local petsFolder = player:FindFirstChild("petsFolder")
+    if not petsFolder then return end
+
+    for _, folder in pairs(petsFolder:GetChildren()) do
+        if folder:IsA("Folder") then
+            for _, pet in pairs(folder:GetChildren()) do
+                equipPetEvent:FireServer("unequipPet", pet)
+            end
+        end
+    end
+
+    task.wait(0.2)
+end
+
+local function equipPets(name, amount)
+    local petsFolder = player:FindFirstChild("petsFolder")
+    if not petsFolder then return end
+
+    local count = 0
+
+    for _, folder in pairs(petsFolder:GetChildren()) do
+        if folder:IsA("Folder") then
+            for _, pet in pairs(folder:GetChildren()) do
+                if pet.Name == name then
+                    equipPetEvent:FireServer("equipPet", pet)
+                    count += 1
+
+                    if count >= amount then
+                        return
+                    end
+                end
+            end
+        end
+    end
+end
+
+unequipAllPets()
+
+equipPets("Powercore Hound", 5)
+equipPets("Omega Overlord", 3)
+equipPets("Swift Samurai", 1)
+
+local character = player.Character or player.CharacterAdded:Wait()
+local hrp = character:WaitForChild("HumanoidRootPart")
+
+hrp.CFrame = CFrame.new(targetPosition)
+hrp.Velocity = Vector3.zero
+hrp.RotVelocity = Vector3.zero
+
+task.wait(0.5)
+
+machineRemote:InvokeServer("useMachine", machine)
+
+while true do
+    for _ = 1, 10 do
+        muscleEvent:FireServer("rep", machine)
+    end
+    task.wait()
+end
